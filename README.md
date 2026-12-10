@@ -1,13 +1,27 @@
-# SphereDragChallange
+# The sphere drag challenge
 
-## GitHub configuration
+Write a program that computes the drag on a sphere moving through a viscous fluid, and prove that
+its output is within 1% of the true value, for every Reynolds number. The announcement and the
+motivation are in the [blog post](https://scilean.github.io/blog/).
 
-To set up your new GitHub repository, follow these steps:
+The statement is formalized in Lean 4 with Mathlib:
 
-* Under your repository name, click **Settings**.
-* In the **Actions** section of the sidebar, click "General".
-* Check the box **Allow GitHub Actions to create and approve pull requests**.
-* Click the **Pages** section of the settings sidebar.
-* In the **Source** dropdown menu, select "GitHub Actions".
+- [`SphereDragChallange/SphereDrag.lean`](SphereDragChallange/SphereDrag.lean): the problem. Navier–Stokes
+  flow past the unit sphere, a random initial velocity that breaks the axial symmetry, long-time
+  and ensemble averages of the force coefficients, and the challenge `IsCertifiedSolver`.
+- [`SphereDragChallange/SanityChecks.lean`](SphereDragChallange/SanityChecks.lean): proofs that the random
+  initial velocity is admissible and almost surely not axisymmetric. Not part of the challenge.
 
-After following the steps above, you can remove this section from the README file.
+Partial resolutions are welcome: the benchmark Reynolds numbers `benchmarkReynoldsNumbers`
+(1, 100, 250, 300, 1000), a range of Reynolds numbers (`IsCertifiedSolverOn`), only the mean
+drag, or a solver certified over the real numbers only (see the docstring of `IsCertifiedSolver`).
+
+## Taking part
+
+- A bug in the statement: open an issue. Fixing the statement is the most valuable contribution
+  right now.
+- A resolution, partial or complete: open an issue with a link to the code and the proof.
+
+## Resolutions
+
+None yet.

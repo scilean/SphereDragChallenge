@@ -239,8 +239,7 @@ noncomputable def traction (v : ℝ³ → ℝ → ℝ³) (p : ℝ³ → ℝ → 
   viscosity Re • (D n + (ContinuousLinearMap.adjoint D) n) - p x t • n
 
 /-- Force of the fluid on the sphere, `F = ∫_{∂B₁} σ n dS`, where `n(y) = y` points from the
-sphere into the fluid, so `σ n` is the traction the fluid exerts on the sphere. (The problem
-statement writes `-∫ σ n dS` with this normal, which would make the drag negative.) -/
+sphere into the fluid, so `σ n` is the traction the fluid exerts on the sphere. -/
 noncomputable def forceOnSphere (v : ℝ³ → ℝ → ℝ³) (p : ℝ³ → ℝ → ℝ) (t : ℝ) : ℝ³ :=
   ∫ y, traction Re v p t (y : ℝ³) y ∂(volume : Measure ℝ³).toSphere
 
@@ -451,10 +450,15 @@ statistics (`Float.Approximates`).
 The point is a program that actually computes the statistics, and Lean's logic cannot express
 this. So it is part of the challenge outside the formal statement: `solver` must be compiled,
 executable code (no `noncomputable`, no `Classical.choice`, no table of precomputed answers),
-and `#eval solver Re` must run.
+and `#eval solver Re` must run. It must also be efficient: a solver that needs a supercomputer
+for months where a well-tested simulation code reaches a similar observed error overnight on a
+desktop is not a satisfactory solution.
 
-Natural partial progress is `IsCertifiedSolverOn benchmarkReynoldsNumbers solver`, or the same
-on a restricted range of `Re`. -/
+Natural partial progress is `IsCertifiedSolverOn benchmarkReynoldsNumbers solver`, the same on
+a restricted range of `Re`, or only the mean drag (`IsCertifiedMean Re (fun c => c 0)`). Another
+partial step, stated informally because this repository depends only on Mathlib, is a solver
+generic in the scalar type (NumLean's `RealModelOps R Rs`), certified for `R = ℝ` and run with
+`R = Float`. -/
 def IsCertifiedSolver (solver : (Re : Float) → ForceStatistics) : Prop :=
   IsCertifiedSolverOn allReynoldsNumbers solver
 
