@@ -1,9 +1,9 @@
-import SphereDragChallange.SphereDrag
+import SphereDragChallenge.SphereDrag
 
 /-!
 # Sanity checks for the sphere-drag challenge: technical lemmas
 
-Supporting lemmas for `SphereDragChallange.SanityChecks`, which states and proves the main claims.
+Supporting lemmas for `SphereDragChallenge.SanityChecks`, which states and proves the main claims.
 
 * Curl as a linear function of the Jacobian, and `∇ ⬝ (∇ × A) = 0`.
 * Summability of the Fourier weights `e^{-|k|} |k|^j` over `ℤ³`.

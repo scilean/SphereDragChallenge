@@ -6,10 +6,10 @@ motivation are in the [blog post](https://scilean.github.io/blog/).
 
 The statement is formalized in Lean 4 with Mathlib:
 
-- [`SphereDragChallange/SphereDrag.lean`](SphereDragChallange/SphereDrag.lean): the problem. Navier–Stokes
+- [`SphereDragChallenge/SphereDrag.lean`](SphereDragChallenge/SphereDrag.lean): the problem. Navier–Stokes
   flow past the unit sphere, a random initial velocity that breaks the axial symmetry, long-time
   and ensemble averages of the force coefficients, and the challenge `IsCertifiedSolver`.
-- [`SphereDragChallange/SanityChecks.lean`](SphereDragChallange/SanityChecks.lean): proofs that the random
+- [`SphereDragChallenge/SanityChecks.lean`](SphereDragChallenge/SanityChecks.lean): proofs that the random
   initial velocity is admissible and almost surely not axisymmetric. Not part of the challenge.
 
 Partial resolutions are welcome: the benchmark Reynolds numbers `benchmarkReynoldsNumbers`

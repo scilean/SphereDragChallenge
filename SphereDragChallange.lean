@@ -1,2 +1,0 @@
-import SphereDragChallange.SphereDrag
-import SphereDragChallange.SanityChecks

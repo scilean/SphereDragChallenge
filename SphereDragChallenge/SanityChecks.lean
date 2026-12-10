@@ -1,9 +1,9 @@
-import SphereDragChallange.SanityChecks.Details
+import SphereDragChallenge.SanityChecks.Details
 
 /-!
 # Sanity checks for the sphere-drag challenge
 
-The random initial velocity of `SphereDragChallange.SphereDrag` is set up properly:
+The random initial velocity of `SphereDragChallenge.SphereDrag` is set up properly:
 
 * `isAdmissibleInitialVelocity_initialVelocity`: every sample in the support of
   `fourierCoeffMeasure` is admissible initial data (smooth up to the sphere, divergence-free,
@@ -13,7 +13,7 @@ The random initial velocity of `SphereDragChallange.SphereDrag` is set up proper
   the ensemble ignores the unphysical axisymmetric solutions.
 
 None of this is part of the challenge itself. The technical lemmas are in
-`SphereDragChallange.SanityChecks.Details`.
+`SphereDragChallenge.SanityChecks.Details`.
 -/
 
 open Set MeasureTheory Filter
