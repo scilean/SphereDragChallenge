@@ -24,6 +24,62 @@ local notation "𝐞" i => EuclideanSpace.single (i : Fin 3) (1 : ℝ)
 
 variable {ε : ℝ}
 
+/-! ### Names for the parts of the initial velocity
+
+`initialVelocity` is one self-contained definition. The proofs name its parts. -/
+
+/-- Vector potential of the base flow, `f(|x|) ⬝ (e₁ × x) / 2` with `f(r) = s(r - 1)`, where
+`s` is the smooth transition from `0` (on `(-∞, 0]`) to `1` (on `[1, ∞)`). -/
+noncomputable def baseFlowPotential (x : ℝ³) : ℝ³ :=
+  Real.smoothTransition (‖x‖ - 1) • !₂[0, -x 2 / 2, x 1 / 2]
+
+/-- Uniform distribution on `[-1, 1]`. -/
+noncomputable def uniformOnUnitInterval : Measure ℝ :=
+  (1 / 2 : ENNReal) • volume.restrict (Icc (-1) 1)
+
+instance : IsProbabilityMeasure uniformOnUnitInterval := by
+  constructor
+  rw [uniformOnUnitInterval, Measure.smul_apply, Measure.restrict_apply MeasurableSet.univ,
+    univ_inter, Real.volume_Icc]
+  norm_num
+  exact ENNReal.inv_mul_cancel (by simp) (by simp)
+
+instance : IsProbabilityMeasure fourierCoeffMeasure := by
+  change IsProbabilityMeasure (Measure.infinitePi fun _ : FourierMode => uniformOnUnitInterval)
+  infer_instance
+
+/-- Vector potential of the perturbation,
+`Ψ_ξ(x) = ∑_{k, m} e^{-|k|} (ξ_{k,m,cos} cos(k ⬝ x) + ξ_{k,m,sin} sin(k ⬝ x)) eₘ`.
+For coefficients in `[-1, 1]` the series converges absolutely, with all derivatives,
+uniformly in `x`. -/
+noncomputable def perturbationPotential (ξ : FourierCoeffs) (x : ℝ³) : ℝ³ :=
+  ∑' n : FourierMode,
+    let k := n.waveVector
+    let wave := if n.2.2 then Real.sin (inner ℝ k x) else Real.cos (inner ℝ k x)
+    (Real.exp (-‖k‖) * ξ n * wave) • EuclideanSpace.single n.2.1 1
+
+/-- Cutoff of the perturbation: `0` for `|x| ≤ 1`, `1` for `3/2 ≤ |x| ≤ 3`, `0` for
+`|x| ≥ 4`. -/
+noncomputable def perturbationCutoff (x : ℝ³) : ℝ :=
+  Real.smoothTransition (2 * (‖x‖ - 1)) * Real.smoothTransition (4 - ‖x‖)
+
+/-- Normalisation `N = ∑_{k, m} e^{-|k|} (1 + |k|)`. Every mode `e^{-|k|} ξ wave(k ⬝ x) eₘ` of `Ψ_ξ`
+has value at most `e^{-|k|}` and derivative at most `e^{-|k|} |k|`, so `N` bounds both `Ψ_ξ` and
+its derivative for every sample. -/
+noncomputable def perturbationNormalization : ℝ :=
+  ∑' n : FourierMode, Real.exp (-‖n.waveVector‖) * (1 + ‖n.waveVector‖)
+
+/-- The factor `ε / N` multiplying `curl (χ Ψ_ξ)` for a perturbation of size `ε`. With this
+normalisation the perturbation velocity is at most `ε` times a constant depending only on the
+cutoff `χ`, for every sample. -/
+noncomputable def perturbationScale (ε : ℝ) : ℝ := ε / perturbationNormalization
+
+theorem baseFlow_eq_curl : baseFlow = curl baseFlowPotential := rfl
+
+theorem initialVelocity_eq (ξ : FourierCoeffs) (x : ℝ³) : initialVelocity ε ξ x = baseFlow x +
+    perturbationScale ε • curl (fun y => perturbationCutoff y • perturbationPotential ξ y) x :=
+  rfl
+
 /-! ### Curl as a linear function of the Jacobian -/
 
 /-- `curl A x = curlCLM (fderiv ℝ A x)`. -/
@@ -333,7 +389,7 @@ theorem initialVelocity_eq_curl {ξ : FourierCoeffs} (hξ : ∀ n, ξ n ∈ Icc 
       (fun y => perturbationScale ε • (perturbationCutoff y • perturbationPotential ξ y)) x :=
     h2.fun_const_smul _
   rw [fderiv_fun_add h1 h3, fderiv_fun_const_smul h2]
-  simp [initialVelocity, baseFlow, curl_eq_curlCLM]
+  simp [initialVelocity_eq, baseFlow_eq_curl, curl_eq_curlCLM]
 
 theorem initialVelocity_eventuallyEq_curl {ξ : FourierCoeffs} (hξ : ∀ n, ξ n ∈ Icc (-1) 1)
     {x : ℝ³} (hx : x ∈ punctured) : initialVelocity ε ξ =ᶠ[𝓝 x] curl (totalPotential ε ξ) :=
@@ -351,10 +407,10 @@ theorem fluidDomain_subset_punctured : fluidDomain ⊆ punctured := by
     dist_zero_right, not_le, not_lt] at hx ⊢
   exact hx.le
 
-theorem sphereSurface_subset_punctured : sphereSurface ⊆ punctured := by
+theorem sphere_subset_punctured : sphere (0 : ℝ³) 1 ⊆ punctured := by
   intro x hx
   apply closedFluidDomain_subset_punctured
-  simp only [sphereSurface, closedFluidDomain, mem_sphere, mem_compl_iff, mem_ball,
+  simp only [closedFluidDomain, mem_sphere, mem_compl_iff, mem_ball,
     dist_zero_right, not_lt] at hx ⊢
   exact hx.ge
 
@@ -373,9 +429,9 @@ theorem fderiv_smul_eq_zero {φ : ℝ³ → ℝ} {G : ℝ³ → ℝ³} {x : ℝ�
   simp
 
 theorem fderiv_totalPotential_eq_zero {ξ : FourierCoeffs} (hξ : ∀ n, ξ n ∈ Icc (-1) 1) {x : ℝ³}
-    (hx : x ∈ sphereSurface) : fderiv ℝ (totalPotential ε ξ) x = 0 := by
-  have hp := sphereSurface_subset_punctured hx
-  have hnorm : ‖x‖ = 1 := by simpa [sphereSurface] using hx
+    (hx : x ∈ sphere (0 : ℝ³) 1) : fderiv ℝ (totalPotential ε ξ) x = 0 := by
+  have hp := sphere_subset_punctured hx
+  have hnorm : ‖x‖ = 1 := by simpa using hx
   have hb : fderiv ℝ baseFlowPotential x = 0 := by
     rw [baseFlowPotential_eq]
     exact fderiv_smul_eq_zero
@@ -484,6 +540,12 @@ theorem halfTurn_e₁ : halfTurn e₁ = e₁ := by
 theorem det_halfTurn : LinearMap.det (halfTurn.toLinearEquiv : ℝ³ →ₗ[ℝ] ℝ³) = 1 := by
   rw [← LinearMap.det_toMatrix (EuclideanSpace.basisFun (Fin 3) ℝ).toBasis, Matrix.det_fin_three]
   simp [LinearMap.toMatrix_apply, halfTurn_apply]
+
+/-- A velocity field is axisymmetric: it commutes with every rotation about the streamwise
+axis. Swirl is allowed. Such data keeps its symmetry under the evolution. -/
+def IsAxisymmetric (u : ℝ³ → ℝ³) : Prop :=
+  ∀ R : ℝ³ ≃ₗᵢ[ℝ] ℝ³, R e₁ = e₁ → LinearMap.det (R.toLinearEquiv : ℝ³ →ₗ[ℝ] ℝ³) = 1 →
+    ∀ x, u (R x) = R (u x)
 
 /-- An axisymmetric field has no `z`-component on the axis. -/
 theorem IsAxisymmetric.apply_two_eq_zero {u : ℝ³ → ℝ³} (hu : IsAxisymmetric u) (t : ℝ) :
@@ -626,7 +688,7 @@ theorem initialVelocity_apply_two {ξ : FourierCoeffs} (hξ : ∀ n, ξ n ∈ Ic
     simp [jacobianFunctional, valueFunctional, curlCLM]
   have hval : perturbationPotential ξ x = ∑' n, ξ n • fourierTerm n 1 x := by rw [hΨ]
   have hξ' : ∀ n, |ξ n| ≤ 1 := fun n => abs_le.mpr (hξ n)
-  simp only [initialVelocity, PiLp.add_apply, PiLp.smul_apply, smul_eq_mul]
+  simp only [initialVelocity_eq, PiLp.add_apply, PiLp.smul_apply, smul_eq_mul]
   rw [hcurl, hDΨ, hval, (jacobianFunctional x).map_tsum hsumD,
     (valueFunctional x).map_tsum hsumv, ← (hsumD.mapL _).tsum_add (hsumv.mapL _)]
   congr 2
@@ -657,7 +719,7 @@ theorem uniformOnUnitInterval_compl_Icc : uniformOnUnitInterval (Icc (-1) 1)ᶜ 
 
 theorem map_eval_fourierCoeffMeasure (n : FourierMode) :
     fourierCoeffMeasure.map (fun ξ => ξ n) = uniformOnUnitInterval :=
-  Measure.infinitePi_map_eval _ n
+  Measure.infinitePi_map_eval (fun _ => uniformOnUnitInterval) n
 
 /-- Almost surely every Fourier coefficient lies in `[-1, 1]`. -/
 theorem ae_mem_Icc : ∀ᵐ ξ ∂fourierCoeffMeasure, ∀ n, ξ n ∈ Icc (-1) 1 := by

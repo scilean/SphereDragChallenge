@@ -3,7 +3,7 @@ import SphereDragChallenge.SanityChecks.Details
 /-!
 # Sanity checks for the sphere-drag challenge
 
-The random initial velocity of `SphereDragChallenge.SphereDrag` is set up properly:
+The random initial velocity of `SphereDragChallenge.InitialVelocity` is set up properly:
 
 * `isAdmissibleInitialVelocity_initialVelocity`: every sample in the support of
   `fourierCoeffMeasure` is admissible initial data (smooth up to the sphere, divergence-free,
@@ -12,13 +12,19 @@ The random initial velocity of `SphereDragChallenge.SphereDrag` is set up proper
   sample breaks the axial symmetry, so
   the ensemble ignores the unphysical axisymmetric solutions.
 
+It also proves that the ensemble average reduces to a single run if the long-time average is the
+same for almost every initial velocity
+(`hasEnsembleLimit_of_ae_tendsto`).
+
 None of this is part of the challenge itself. The technical lemmas are in
 `SphereDragChallenge.SanityChecks.Details`.
 -/
 
-open Set MeasureTheory Filter
+open ContDiff Set MeasureTheory Filter Topology Metric
 
 namespace SphereDrag
+
+local notation "ℝ³" => EuclideanSpace ℝ (Fin 3)
 
 local notation "𝐞" i => EuclideanSpace.single (i : Fin 3) (1 : ℝ)
 
@@ -32,6 +38,14 @@ Away from the origin the initial velocity is `curl` of the smooth potential `tot
 so the potential has zero derivative there, which gives no-slip. For `|x| > 4` the velocity is
 exactly `e₁`, so `u₀ - e₁` is continuous with bounded support, hence in `L²`. -/
 
+/-- Admissible initial velocities: smooth up to the sphere, divergence-free, no-slip, and a
+finite-energy perturbation of the free stream. -/
+structure IsAdmissibleInitialVelocity (u₀ : ℝ³ → ℝ³) : Prop where
+  smooth : ContDiffOn ℝ ∞ u₀ closedFluidDomain
+  div_free : ∀ x ∈ fluidDomain, divergence u₀ x = 0
+  no_slip : ∀ x ∈ sphere (0 : ℝ³) 1, u₀ x = 0
+  finite_energy : MemLp (fun x => u₀ x - e₁) 2 (volume.restrict fluidDomain)
+
 /-- Every initial velocity with coefficients in `[-1, 1]` (i.e. every sample in the support of
 `fourierCoeffMeasure`) is admissible, for every perturbation size `ε`. -/
 theorem isAdmissibleInitialVelocity_initialVelocity (ξ : FourierCoeffs)
@@ -39,7 +53,7 @@ theorem isAdmissibleInitialVelocity_initialVelocity (ξ : FourierCoeffs)
   smooth := (contDiffOn_initialVelocity hξ).mono closedFluidDomain_subset_punctured
   div_free _ hx := divergence_initialVelocity hξ (fluidDomain_subset_punctured hx)
   no_slip x hx := by
-    rw [initialVelocity_eq_curl hξ (sphereSurface_subset_punctured hx)]
+    rw [initialVelocity_eq_curl hξ (sphere_subset_punctured hx)]
     exact curl_eq_zero_of_fderiv_eq_zero (fderiv_totalPotential_eq_zero hξ hx)
   finite_energy := memLp_initialVelocity_sub hξ
 
@@ -81,5 +95,28 @@ theorem ae_not_isAxisymmetric_initialVelocity (hε : ε ≠ 0) :
   change ξ unitMode * b unitMode + H ξ = -baseFlow (r • 𝐞 0) 2 / perturbationScale ε
   rw [← hsplit, eq_div_iff hs]
   linarith
+
+/-! ### Reduction to a single run -/
+
+/-- Suppose that for all small `ε > 0` the statistic `X` converges to the same number `s` for
+almost every initial velocity (the conjecture in the blog post). If `X` is also measurable and
+uniformly bounded (a sufficient uniform-integrability condition), then its ensemble limit exists
+and equals `s`, the value of a single run. -/
+theorem hasEnsembleLimit_of_ae_tendsto {X : (ℝ³ → ℝ³) → ℝ → ℝ} {s : ℝ}
+    (hlim : ∀ᶠ ε in 𝓝[>] 0, ∀ᵐ ξ ∂fourierCoeffMeasure,
+      Tendsto (X (initialVelocity ε ξ)) atTop (𝓝 s))
+    (hmeas : ∀ᶠ ε in 𝓝[>] 0, ∀ T,
+      AEStronglyMeasurable (fun ξ => X (initialVelocity ε ξ) T) fourierCoeffMeasure)
+    (hbound : ∀ᶠ ε in 𝓝[>] 0, ∃ C, ∀ T > 0, ∀ᵐ ξ ∂fourierCoeffMeasure,
+      ‖X (initialVelocity ε ξ) T‖ ≤ C) :
+    HasEnsembleLimit X s := by
+  refine ⟨fun _ => s, ?_, tendsto_const_nhds⟩
+  filter_upwards [hlim, hmeas, hbound] with ε hlim hmeas ⟨C, hC⟩
+  refine ⟨fun T hT => Integrable.of_bound (hmeas T) C (hC T hT), ?_⟩
+  have h := tendsto_integral_filter_of_dominated_convergence (μ := fourierCoeffMeasure)
+    (l := atTop) (F := fun T ξ => X (initialVelocity ε ξ) T) (f := fun _ => s)
+    (fun _ => C) (Eventually.of_forall hmeas)
+    ((eventually_gt_atTop 0).mono hC) (integrable_const C) hlim
+  simpa using h
 
 end SphereDrag
