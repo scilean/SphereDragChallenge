@@ -1,7 +1,7 @@
 import SphereDragChallenge.InitialVelocity
 
 /-!
-# The sphere drag challenge
+# The Sphere Drag Challenge
 
 The statement of the challenge: `IsCertifiedSolverOn S` for a set `S` of Reynolds numbers, e.g. an
 interval, and ultimately `IsCertifiedSolver` for all of them. The mathematical formulation and its

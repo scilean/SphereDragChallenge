@@ -1,4 +1,4 @@
-# The sphere drag challenge
+# The Sphere Drag Challenge
 
 Write a program that computes the drag on a sphere moving through a viscous fluid, and prove that
 its output is within 1% of the true value (up to a small absolute tolerance), for every Reynolds

@@ -1,7 +1,7 @@
 import Mathlib
 
 /-!
-# Random initial velocity for the sphere drag challenge
+# Random initial velocity for the Sphere Drag Challenge
 
 `initialVelocity ε ξ` is the free stream made no-slip, `baseFlow`, plus a divergence-free
 perturbation of size `ε` with random Fourier coefficients `ξ ~ fourierCoeffMeasure`. See the blog

@@ -1,7 +1,7 @@
 import SphereDragChallenge.SphereDrag
 
 /-!
-# Sanity checks for the sphere-drag challenge: technical lemmas
+# Sanity checks for the Sphere Drag Challenge: technical lemmas
 
 Supporting lemmas for `SphereDragChallenge.SanityChecks`, which states and proves the main claims.
 

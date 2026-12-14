@@ -1,7 +1,7 @@
 import SphereDragChallenge.SanityChecks.Details
 
 /-!
-# Sanity checks for the sphere-drag challenge
+# Sanity checks for the Sphere Drag Challenge
 
 The random initial velocity of `SphereDragChallenge.InitialVelocity` is set up properly:
 
